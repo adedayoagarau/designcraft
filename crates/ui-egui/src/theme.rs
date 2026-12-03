@@ -716,8 +716,9 @@ mod japanese_font_tests {
     #[test]
     fn keyboard_shortcut_symbols_are_available_without_extra_fonts() {
         let defs = super::font_definitions(&[], "ja");
-        assert_eq!(defs.families[&egui::FontFamily::Proportional][0], "ui");
-        assert_eq!(defs.families[&egui::FontFamily::Name("semibold".into())][0], "ui-semibold");
+        // Missa: Instrument Sans ("brand") leads, with the bundled UI face right behind it.
+        assert_eq!(defs.families[&egui::FontFamily::Proportional][..2], ["brand", "ui"]);
+        assert_eq!(defs.families[&egui::FontFamily::Name("semibold".into())][..2], ["brand-semibold", "ui-semibold"]);
         let ctx = ctx_with(&[]);
         ctx.fonts_mut(|fonts| {
             for family in families() {

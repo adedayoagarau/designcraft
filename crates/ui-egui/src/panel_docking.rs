@@ -102,8 +102,9 @@ fn normalize(raw: &str) -> Option<&'static str> {
 
 /// The panel that holds the document area. It never moves, floats, closes or takes tabs.
 pub(crate) const CANVAS: &str = "canvas";
-/// Width of an expanded dock column.
-const COLUMN_WIDTH: f32 = 260.0;
+/// Width of an expanded dock column. Missa: 16 pt wider than upstream's 260, so the stroke panel's segments
+/// ("Projecting", "Outside") show their labels whole in Instrument Sans, which sets wider than the default face.
+pub(crate) const COLUMN_WIDTH: f32 = 276.0;
 /// Width of an iconic column of bare icons, and of one whose groups show their names.
 const ICON_WIDTH: f32 = 37.0;
 const NAMED_ICON_WIDTH: f32 = 150.0;

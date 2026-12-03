@@ -670,6 +670,22 @@ impl Tokens {
     }
 }
 
+/// Missa: the framework's theme for the Light brightness, so the framework's dialogs and panels show the same warm
+/// greys, Forest accent and rounder corners as the Light tokens above. Parsed once; `None` (logged) if the file is
+/// refused, and the framework then keeps its default theme.
+pub(crate) fn missa_framework_theme() -> Option<std::sync::Arc<craft_theme::ThemeDef>> {
+    static THEME: std::sync::OnceLock<Option<std::sync::Arc<craft_theme::ThemeDef>>> = std::sync::OnceLock::new();
+    THEME
+        .get_or_init(|| match craft_theme::format::parse(include_bytes!("missa_theme.json")) {
+            Ok(file) => Some(std::sync::Arc::new(file.theme)),
+            Err(e) => {
+                log::warn!("Missa's framework theme was refused: {e:?}");
+                None
+            }
+        })
+        .clone()
+}
+
 #[cfg(test)]
 mod widget_visual_tests {
     use super::{Brightness, Tokens, apply};
@@ -696,6 +712,16 @@ mod widget_visual_tests {
             assert_eq!(w.noninteractive.bg_stroke, Stroke::new(1.0, t.divider));
             assert_eq!(w.active.bg_stroke, Stroke::new(1.0, t.field_border));
         }
+    }
+}
+
+#[cfg(test)]
+mod missa_theme_tests {
+    /// The theme file parses and validates; a refused file would quietly leave the framework on its default look.
+    #[test]
+    fn missas_framework_theme_is_accepted() {
+        let theme = super::missa_framework_theme().expect("missa_theme.json parses");
+        assert!(theme.validate().is_ok());
     }
 }
 

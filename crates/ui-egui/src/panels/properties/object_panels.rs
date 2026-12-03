@@ -2223,7 +2223,7 @@ mod framework_panel_tests {
         assert_eq!(undo_steps(&h), steps + 2, "one undo step each");
     }
 
-    /// At the docked panel's width (about 242 pt inside its padding) the Cap row's segments show their labels whole:
+    /// At the docked panel's width (the dock column less about 18 pt of padding) the Cap row's segments show their labels whole:
     /// a segment cut to the row's end would be narrower than its label, so "Projecting" would no longer outgrow
     /// "Round" by more than "Round" outgrows "Butt", as their labels do.
     #[test]
@@ -2231,7 +2231,7 @@ mod framework_panel_tests {
         let mut app = document();
         rectangle(&mut app);
         let h = open(app, |app, ui| {
-            ui.set_max_width(242.0);
+            ui.set_max_width(crate::panel_docking::COLUMN_WIDTH - 18.0);
             crate::panels::properties::stroke_panel(app, ui);
         });
         let rect = |label: &str| h.query_all_by_label(label).next().unwrap_or_else(|| panic!("the {label} cap")).rect();
@@ -2261,7 +2261,7 @@ mod framework_panel_tests {
         let mut app = document();
         rectangle(&mut app);
         let h = open(app, |app, ui| {
-            ui.set_max_width(242.0);
+            ui.set_max_width(crate::panel_docking::COLUMN_WIDTH - 18.0);
             crate::panels::properties::stroke_panel(app, ui);
         });
         let mut texts = Vec::new();

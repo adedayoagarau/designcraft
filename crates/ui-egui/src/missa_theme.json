@@ -1,0 +1,50 @@
+{
+  "schema": "craft-design-theme",
+  "schema_version": 1,
+  "id": "missa.light",
+  "name": "Missa",
+  "version": 1,
+  "variants": "light",
+  "contrast_intent": "standard",
+  "seeds": {
+    "accent": "#285649",
+    "neutral": "#fafaf9",
+    "status": {
+      "bad": "#a62c3e",
+      "good": "#4e712e",
+      "info": "#285649",
+      "warn": "#8c4800"
+    }
+  },
+  "shape": {
+    "button_radius": 6.0,
+    "radius_offset": {
+      "control": 1.0,
+      "surface": 2.0,
+      "window": 2.0
+    }
+  },
+  "light": {
+    "accent.border": "#c9d8d2",
+    "accent.soft": "#e8efec",
+    "accent.solid": "#285649",
+    "accent.strong": "#1f4439",
+    "accent.text": "#285649",
+    "line.border": "#e7e7e5",
+    "line.control_edge": "#d4d3d0",
+    "line.divider": "#e7e7e5",
+    "state.hover": "#efefed",
+    "state.pressed": "#e7e7e5",
+    "state.selected": "#e8efec",
+    "state.selected_hover": "#dde7e3",
+    "surface.background": "#f1f1ef",
+    "surface.canvas": "#f1f1ef",
+    "surface.chrome": "#ffffff",
+    "surface.panel": "#fafaf9",
+    "surface.sunken": "#ffffff",
+    "text.faint": "#6d6670",
+    "text.muted": "#5a545e",
+    "text.normal": "#171418",
+    "text.on_accent": "#ffffff"
+  }
+}

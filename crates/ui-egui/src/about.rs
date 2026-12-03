@@ -3,11 +3,10 @@
 //! compiled-in credits (`crate::credits`).
 
 use designcraft_engine::links;
-use egui::{Color32, Rect, Sense, Stroke, pos2, vec2};
+use egui::{Color32, Rect, Stroke, pos2, vec2};
 use serde_json::json;
 
 use crate::DesignApp;
-use crate::theme::{Tokens, semibold};
 
 /// ArtCraft brand blue (from `docs/brand/artcraft-mark.svg`).
 pub const BRAND: Color32 = Color32::from_rgb(0x4e, 0x7b, 0xfb);
@@ -30,10 +29,9 @@ pub const SIBLINGS: &[(&str, &str, &str)] = &[
 /// The About window's tabs, in `UiState::about_tab` order (`help.about {tab}` names them in lowercase).
 pub const ABOUT_TABS: [&str; 3] = ["About", "Contributors", "Models"];
 
-/// Paint the ArtCraft mark into `rect` (square), rasterised once per size and cached.
-pub fn paint_mark(ui: &egui::Ui, rect: Rect, color: Color32) {
+/// Paint the ArtCraft mark into `rect` (square), rasterised once per size and cached, on a painter that is not a `Ui`'s (a framework picture's).
+pub fn paint_mark_in(ctx: &egui::Context, painter: &egui::Painter, rect: Rect, color: Color32) {
     use designcraft_render::vello_cpu::{self, kurbo, peniko};
-    let ctx = ui.ctx();
     let ppp = ctx.pixels_per_point();
     let px = ((rect.width().min(rect.height()) * ppp).round() as u32).clamp(8, 1024);
     let key = egui::Id::unique(("artcraft_mark", px, color.to_array()));
@@ -58,7 +56,7 @@ pub fn paint_mark(ui: &egui::Ui, rect: Rect, color: Color32) {
     });
     let side = rect.width().min(rect.height());
     let r = Rect::from_center_size(rect.center(), vec2(side, side));
-    ui.painter().image(tex.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+    painter.image(tex.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
 }
 
 /// A speech-bubble glyph (drawn in code) for Discord buttons.
@@ -77,115 +75,122 @@ pub fn paint_chat_icon(p: &egui::Painter, c: egui::Pos2, s: f32, color: Color32)
     p.circle_filled(body.center() + vec2(s * 0.18, 0.0), eye, bg);
 }
 
-/// The Discord button's size for `label`: `min`, widened when the label would not fit inside it.
-pub fn discord_button_size(ctx: &egui::Context, label: &str, min: egui::Vec2) -> egui::Vec2 {
-    let galley = crate::rtl::plain(ctx, label, semibold((min.y * 0.42).max(11.0)), Color32::WHITE);
-    egui::vec2(min.x.max(min.y * 0.5 + 8.0 + galley.size().x + min.y), min.y)
-}
-
-/// The big "Join our Discord" button. Returns true when clicked. `size` is the minimum: a longer label
-/// widens the button (see `discord_button_size`) rather than spilling out of it.
-pub fn discord_button(ui: &mut egui::Ui, label: &str, size: egui::Vec2) -> bool {
-    let size = discord_button_size(ui.ctx(), label, size);
-    let icon = size.y * 0.5;
-    let font = semibold((size.y * 0.42).max(11.0));
-    let galley = crate::rtl::plain(ui.ctx(), label, font, Color32::WHITE);
-    let total = icon + 8.0 + galley.size().x;
-    let (r, resp) = ui.allocate_exact_size(size, Sense::click());
-    let resp = resp.on_hover_text(links::DISCORD).on_hover_cursor(egui::CursorIcon::PointingHand);
-    let fill = if resp.hovered() { Color32::from_rgb(0x47, 0x52, 0xc4) } else { DISCORD };
-    ui.painter().rect_filled(r, size.y / 2.0, fill);
-    let x0 = r.center().x - total / 2.0;
-    paint_chat_icon(ui.painter(), pos2(x0 + icon / 2.0, r.center().y), icon, Color32::WHITE);
-    ui.painter().galley(pos2(x0 + icon + 8.0, r.center().y - galley.size().y / 2.0), galley, Color32::WHITE);
-    resp.clicked()
-}
-
-/// A text link that opens `url`. Returns true when clicked.
-fn link(ui: &mut egui::Ui, text: &str, url: &str, color: Color32) -> bool {
-    let resp = ui.add(egui::Label::new(egui::RichText::new(text).size(13.0).color(color).underline()).sense(Sense::click()));
-    let resp = resp.on_hover_text(url).on_hover_cursor(egui::CursorIcon::PointingHand);
-    resp.clicked()
-}
-
 pub fn show(app: &mut DesignApp, ctx: &egui::Context) {
     if !app.ui.about {
         return;
     }
-    let t = Tokens::get(ctx);
-    let mut open: Option<&'static str> = None;
-    let area = egui::Id::unique("about");
-    let instance = area.with("placement");
-    let resp = crate::modal_drag::modal(ctx, area, instance).show(ctx, |ui| {
-        ui.set_width(if app.ui.about_tab == 0 { 460.0 } else { 820.0_f32.min(ctx.content_rect().width() - 40.0).max(460.0) });
-        // The tab row is the title row. The tabs register after the drag area, so they stay clickable.
-        let margin = egui::Frame::popup(ui.style()).inner_margin;
-        let top = ui.cursor().top();
-        let title_row = Rect::from_min_max(
-            pos2(ui.max_rect().left() - margin.leftf(), top - margin.topf()),
-            pos2(ui.max_rect().right() + margin.rightf(), top + ui.spacing().interact_size.y),
-        );
-        crate::modal_drag::title_drag(ui, instance, title_row);
-        ui.horizontal(|ui| {
-            for (i, l) in ABOUT_TABS.iter().enumerate() {
-                let i = i as u8;
-                if ui.selectable_label(app.ui.about_tab == i, crate::rtl::widget(ui, crate::i18n::tr(&app.ui.language, l))).clicked() {
-                    app.ui.about_tab = i;
-                }
-            }
-        });
-        ui.separator();
-        if app.ui.about_tab != 0 {
-            let h = 400.0_f32.min(ctx.content_rect().height() * 0.7).max(160.0);
-            ui.allocate_ui_with_layout(vec2(ui.available_width(), h), egui::Layout::top_down(egui::Align::Min), |ui| {
-                ui.set_min_height(h);
-                if app.ui.about_tab == 1 {
-                    crate::credits::contributors_ui(ui, &app.ui.language);
-                } else {
-                    crate::credits::models_ui(ui, &app.ui.language);
-                }
-            });
-            ui.separator();
-            ui.vertical_centered(|ui| {
-                if ui.button(crate::rtl::widget(ui, crate::i18n::tr(&app.ui.language, "  Close  "))).clicked() {
-                    app.ui.about = false;
-                }
-            });
-            return;
+    framework::show(app, ctx);
+}
+
+/// Help › About on the framework: a dialog with its three tabs, the same links, commands and credits.
+mod framework {
+    use super::{ABOUT_TABS, DesignApp, json, links, paint_chat_icon};
+    use craft_ui_panels::dialog::Dialog as FrameworkDialog;
+    use craft_ui_panels::sections::{DialogRole, FooterButton};
+    use craft_ui_widgets::buttons::{Button, Link};
+    use craft_ui_widgets::choice::Segmented;
+    use craft_ui_widgets::contract::{Bind, Entry, LeastWidth, Props as _, Show as _, ShowContainer as _, Sizing};
+    use craft_ui_widgets::display::{Shade, Text};
+    use craft_ui_widgets::layout_components::{Row, Stack};
+        use craft_ui_widgets::primitives::IconSpec;
+    use craft_ui_widgets::runtime::overlay::Backdrop;
+    use craft_ui_widgets::style::{TypeRole, Variant};
+
+    /// The speech bubble of the Discord buttons.
+    #[derive(craft_ui::contract::MemoProps)]
+    struct Chat;
+
+    impl craft_ui_widgets::primitives::Glyph for Chat {
+        fn paint(
+            &self,
+            painter: &egui::Painter,
+            _tokens: &craft_ui_widgets::style::UiTokens,
+            rect: egui::Rect,
+            color: egui::Color32,
+            _mirrored: bool,
+        ) {
+            paint_chat_icon(painter, rect.center(), rect.width().min(rect.height()), color);
         }
-        ui.vertical_centered(|ui| {
-            ui.add_space(8.0);
-            ui.label(crate::rtl::widget(ui, egui::RichText::new("Missa").font(semibold(26.0)).color(t.text_strong)));
-            crate::rtl::label(
-                ui,
-                egui::RichText::new(format!("{} {}", crate::i18n::tr(&app.ui.language, "Version"), env!("CARGO_PKG_VERSION")))
-                    .size(12.0)
-                    .color(t.text_dim),
-            );
-            ui.add_space(10.0);
+    }
+
+    /// The Join our Discord button: the accent button with the speech bubble before its label; whether it was clicked.
+    pub fn discord_button(ui: &mut egui::Ui, label: String, salt: &str) -> bool {
+        let face = Chat;
+        Button::new(label)
+            .id_salt(salt.to_owned())
+            .variant(Variant::PRIMARY)
+            .icon(IconSpec::glyph(&face))
+            .tooltip(links::DISCORD.to_owned())
+            .show(ui)
+            .clicked()
+    }
+
+    pub(super) fn show(app: &mut DesignApp, ctx: &egui::Context) {
+        let lang = app.ui.language.clone();
+        let tr = |s: &str| crate::i18n::tr(&lang, s).to_string();
+        let mut opened = true;
+        let mut open: Option<&'static str> = None;
+        let mut urls: Vec<String> = Vec::new();
+        let tab = app.ui.about_tab;
+        let mut next_tab = tab;
+        let shown = egui::Area::new(egui::Id::unique("about_framework_host")).order(egui::Order::Foreground).show(ctx, |ui| {
+            FrameworkDialog::new(tr("About Missa"))
+                .id_salt("about_dialog")
+                .opened(Bind::bound(&mut opened))
+                .backdrop(Backdrop::None)
+                .closable(false)
+                .outer_gesture(false)
+                .close_on_enter(false)
+                .least_width(if tab == 0 { LeastWidth::Dialog } else { LeastWidth::WideDialog })
+                .buttons(vec![FooterButton::new(tr("  Close  ").trim().to_owned(), DialogRole::Cancel)])
+                .show(ui, |ui, _| {
+                    Stack::new().id_salt("about").fill_width().show(ui, |ui, _| {
+                        let entries: Vec<Entry<String>> = ABOUT_TABS.iter().enumerate().map(|(i, l)| Entry::new(i.to_string(), tr(l))).collect();
+                        let out = Segmented::new(tr("About Missa"), Bind::given(tab.to_string()), &entries).id_salt("about_tabs").show(ui);
+                        if let Some(picked) = out.events.committed().and_then(|v| v.parse::<u8>().ok()) {
+                            next_tab = picked;
+                        }
+                        match tab {
+                            1 => urls.extend(crate::credits::contributors_framework(ui, &lang)),
+                            2 => crate::credits::models_framework(ui, &lang),
+                            _ => about_page(ui, &lang, &mut open, &mut urls),
+                        }
+                    });
+                })
+                .output
+        });
+        app.ui.about_tab = next_tab;
+        app.ui.pending_urls.extend(urls);
+        if !opened || shown.inner.closed.is_some() || shown.inner.picked.is_some() {
+            app.ui.about = false;
+        }
+        if let Some(k) = open {
+            let _ = app.run(&format!("help.{k}"), json!({}));
+        }
+    }
+
+    fn about_page(ui: &mut egui::Ui, lang: &str, open: &mut Option<&'static str>, _urls: &mut Vec<String>) {
+        let tr = |s: &str| crate::i18n::tr(lang, s).to_string();
+        Text::new("Missa".to_owned()).role(TypeRole::Title).sizing(Sizing::FillWidth).show(ui);
+        Text::new(format!("{} {}", tr("Version"), crate::channel::version())).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
+        // A nightly build says which commit it was made from.
+        if let Some(commit) = crate::channel::commit() {
+            let short = commit.get(..12).unwrap_or(commit);
+            Text::new(format!("nightly-v1 · {short}")).role(TypeRole::Caption).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
+        }
+        Row::new().id_salt("about_links").wrap(true).show(ui, |ui, _| {
             // Missa: the one credit to DesignCraft, linking to its source.
-            if link(ui, crate::i18n::tr(&app.ui.language, "Powered by DesignCraft"), links::get("github").unwrap_or_default(), t.accent) {
-                open = Some("github");
+            if Link::new(tr("Powered by DesignCraft")).url(links::get("github").unwrap_or_default().to_string()).id_salt("github").show(ui).clicked() {
+                *open = Some("github");
             }
-            ui.add_space(14.0);
-            ui.horizontal(|ui| {
-                // Centre the row of links.
-                let w = 80.0;
-                ui.add_space(((ui.available_width() - w) / 2.0).max(0.0));
-                if link(ui, crate::i18n::tr(&app.ui.language, "Missa Help"), crate::menus::MISSA_HELP_URL, t.accent) {
-                    open = Some("missa");
-                }
-            });
-            ui.add_space(8.0);
-            if ui.button(crate::rtl::widget(ui, crate::i18n::tr(&app.ui.language, "  Close  "))).clicked() {
-                app.ui.about = false;
+            if Link::new(tr("Missa Help")).url(crate::menus::MISSA_HELP_URL.to_string()).id_salt("missa").show(ui).clicked() {
+                *open = Some("missa");
             }
         });
-    });
-    if resp.should_close() {
-        app.ui.about = false;
     }
-    if let Some(k) = open {
-        let _ = app.run(&format!("help.{k}"), json!({}));
-    }
+}
+
+/// The Join our Discord button as a framework component (see [`framework::discord_button`]).
+pub fn discord_framework(ui: &mut egui::Ui, label: String, salt: &str) -> bool {
+    framework::discord_button(ui, label, salt)
 }

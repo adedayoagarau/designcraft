@@ -92,7 +92,7 @@ mod framework {
     use craft_ui_widgets::contract::{Bind, Entry, LeastWidth, Props as _, Show as _, ShowContainer as _, Sizing};
     use craft_ui_widgets::display::{Shade, Text};
     use craft_ui_widgets::layout_components::{Row, Stack};
-        use craft_ui_widgets::primitives::IconSpec;
+    use craft_ui_widgets::primitives::IconSpec;
     use craft_ui_widgets::runtime::overlay::Backdrop;
     use craft_ui_widgets::style::{TypeRole, Variant};
 
@@ -180,7 +180,8 @@ mod framework {
         }
         Row::new().id_salt("about_links").wrap(true).show(ui, |ui, _| {
             // Missa: the one credit to DesignCraft, linking to its source.
-            if Link::new(tr("Powered by DesignCraft")).url(links::get("github").unwrap_or_default().to_string()).id_salt("github").show(ui).clicked() {
+            if Link::new(tr("Powered by DesignCraft")).url(links::get("github").unwrap_or_default().to_string()).id_salt("github").show(ui).clicked()
+            {
                 *open = Some("github");
             }
             if Link::new(tr("Missa Help")).url(crate::menus::MISSA_HELP_URL.to_string()).id_salt("missa").show(ui).clicked() {

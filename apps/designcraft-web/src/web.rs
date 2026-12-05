@@ -80,7 +80,8 @@ pub fn start() {
                     let opened = open_path(&query());
                     // Missa: a document opened from Missa saves back to it, not to the downloads.
                     let save_to = opened.as_ref().and_then(|(path, _)| save_path(path));
-                    let mut app = DesignApp::new(Session::new(), services(inbox.clone(), cc.egui_ctx.clone(), save_to, errors.clone(), unsaved.clone()));
+                    let mut app =
+                        DesignApp::new(Session::new(), services(inbox.clone(), cc.egui_ctx.clone(), save_to, errors.clone(), unsaved.clone()));
                     // The preferences saved by an earlier visit (as the desktop app reads prefs.json).
                     let stored = local_storage().and_then(|s| s.get_item(prefs_store::KEY).ok().flatten());
                     if let Some(prefs) = prefs_store::decode(stored.as_deref()) {
@@ -116,7 +117,15 @@ pub fn start() {
                         });
                         // `fit`: a first layout from Missa. Once it opens, its pages follow its text.
                         let fit_pending = has_query_flag(&query(), "fit");
-                        return Ok(Box::new(WebShell { app, inbox, read_errors: errors, graphics: creator_graphics, fit_pending, unsaved, prefs_sync }));
+                        return Ok(Box::new(WebShell {
+                            app,
+                            inbox,
+                            read_errors: errors,
+                            graphics: creator_graphics,
+                            fit_pending,
+                            unsaved,
+                            prefs_sync,
+                        }));
                     }
                     Ok(Box::new(WebShell { app, inbox, read_errors: errors, graphics: creator_graphics, fit_pending: false, unsaved, prefs_sync }))
                 }),
@@ -612,7 +621,13 @@ impl eframe::App for WebShell {
     }
 }
 
-fn services(inbox: Inbox, ctx: egui::Context, save_to: Option<String>, notices: std::sync::Arc<std::sync::Mutex<Vec<String>>>, unsaved: Unsaved) -> Services {
+fn services(
+    inbox: Inbox,
+    ctx: egui::Context,
+    save_to: Option<String>,
+    notices: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
+    unsaved: Unsaved,
+) -> Services {
     let open_inbox = inbox.clone();
     let save_ctx = ctx.clone();
     // Save hands the document over as `<title>.designcraft`; from Missa it goes back to Missa.

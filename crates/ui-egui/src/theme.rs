@@ -141,7 +141,39 @@ impl Tokens {
             caption_close_text: Color32::WHITE,
         };
         match b {
-            Brightness::Dark => dark,
+            // Missa: the writing room's dark palette (warm near-black paper, ink-light text, lighter Forest).
+            Brightness::Dark => Tokens {
+                app_bar: hex(0x161417),
+                panel: hex(0x1e1b1f),
+                panel_darker: hex(0x161417),
+                input: hex(0x241f26),
+                input_border: hex(0x3a333d),
+                divider: hex(0x2c272f),
+                text: hex(0xefeaee),
+                text_strong: hex(0xfaf7f9),
+                text_dim: hex(0xaaa1ad),
+                text_disabled: hex(0x6d6670),
+                icon: hex(0xd9d2d8),
+                hover: hex(0x2c272f),
+                tool_active: hex(0x23302c),
+                accent: hex(0x8cbca9),
+                accent_strong: hex(0xa6cfbf),
+                row_selected: hex(0x23302c),
+                pasteboard: hex(0x161417),
+                ruler: hex(0x1e1b1f),
+                ruler_tick: hex(0x8a818d),
+                tab_inactive: hex(0x161417),
+                button: hex(0x262229),
+                radius: 6,
+                border: hex(0x2c272f),
+                field_border: hex(0x3a333d),
+                well: hex(0x23302c),
+                well_rim: hex(0x35493f),
+                ruler_text: hex(0xaaa1ad),
+                section_divider: hex(0x2c272f),
+                tab_strip: hex(0x1e1b1f),
+                ..dark
+            },
             // Measured from InDesign 2026 (plan/indesign/11-observed-ui.md §1).
             Brightness::MediumDark => Tokens {
                 app_bar: hex(0x535353),
@@ -286,8 +318,26 @@ pub fn install_fonts(ctx: &egui::Context, lang: &str) -> bool {
     if let Some(system) = &system {
         add_system_fallbacks(&mut defs, system, lang);
     }
+    note_framework_faces(ctx);
     ctx.set_fonts(defs);
     found
+}
+
+/// Tells the framework which faces the interface draws with. Its strong roles (section headings, titles, strong body
+/// text) draw in the `semibold` family only when the stack it installed has one, and its rows take the line height of
+/// the face that leads the proportional family; the app's own definitions, given to egui after this, do not tell it.
+/// So a framework stack of the app's three faces is installed first, and the app's full definitions (its CJK, Arabic
+/// and system fallbacks, under the same family names) replace it before the next pass.
+fn note_framework_faces(ctx: &egui::Context) {
+    use craft_ui_widgets::fonts::{Family, FontRef, I18nScripts, SEMIBOLD, SystemFonts, UiFonts};
+    let scripts = I18nScripts;
+    UiFonts::new(&scripts)
+        .app_face("ui", FontData::from_static(include_bytes!("../../../assets/fonts/SourceSans3-Regular.ttf")), &[FontRef::proportional()])
+        .app_face("ui-semibold", FontData::from_static(include_bytes!("../../../assets/fonts/SourceSans3-Semibold.ttf")), &[FontRef::named(SEMIBOLD)])
+        .app_face("mono", FontData::from_static(include_bytes!("../../../assets/fonts/JetBrainsMono-Regular.ttf")), &[FontRef::monospace()])
+        .family(Family::named(SEMIBOLD).weight(600))
+        .system_fonts(SystemFonts::Off)
+        .install(ctx);
 }
 
 /// Whether [`install_fonts`] would find the installed fonts cataloged.
@@ -474,9 +524,14 @@ pub(crate) fn add_system_fallbacks(fonts: &mut FontDefinitions, system: &[System
     for (family, stack) in fonts.families.iter_mut() {
         // The Arabic families keep their own order (see `font_definitions`).
         let arabic = matches!(family, FontFamily::Name(n) if n.starts_with("arabic"));
-        let at = if arabic { stack.len() } else { stack.iter().position(|n| n.starts_with("craft-")).unwrap_or(stack.len()) };
+        // `mono` leading the monospace family (behind Missa's Fragment Mono there) is its face, not the fallback.
+        let mono_fallback = |stack: &[String]| {
+            stack.iter().position(|n| n == "mono").filter(|&i| i > 0 && !(i == 1 && stack[0] == "brand-mono")).unwrap_or(stack.len())
+        };
+        let at = if arabic { mono_fallback(stack) } else { stack.iter().position(|n| n.starts_with("craft-")).unwrap_or(mono_fallback(stack)) };
         stack.splice(at..at, preferred.iter().cloned());
-        stack.extend(rest.iter().cloned());
+        let at = mono_fallback(stack);
+        stack.splice(at..at, rest.iter().cloned());
         if arabic {
             // Keep Arabic letters and spaces in one face for shaping, as the craft stack does.
             // Discovery omits scripts supplied by craft-fonts, so their precedence is unchanged.
@@ -492,6 +547,18 @@ pub(crate) fn add_system_fallbacks(fonts: &mut FontDefinitions, system: &[System
 /// Simplified Chinese, in the interface language's order, then Arabic and Georgian. The `arabic` families
 /// put the Arabic face first for right-to-left runs. egui has no system-font discovery, so
 /// without craft-fonts CJK, Arabic and Georgian UI text has no glyphs.
+/// Missa: the family of Missa's own headings (Welcome to Missa, About Missa), Newsreader in front of the interface faces.
+pub(crate) const DISPLAY: &str = "display";
+
+/// Missa: `text` as one of Missa's own headings, in Newsreader at `size` and the strongest text colour.
+pub(crate) fn display_title(ui: &mut egui::Ui, text: String, size: f32) {
+    use craft_ui_widgets::contract::{Props as _, Show as _, Sizing};
+    use craft_ui_widgets::fonts::FontRef;
+    use craft_ui_widgets::primitives::DocRun;
+    let color = craft_ui_widgets::style::DataColor::new(Tokens::get(ui.ctx()).text_strong);
+    craft_ui_widgets::display::Text::spans(&[DocRun::new(text, FontRef::named(DISPLAY), size, color)]).sizing(Sizing::FillWidth).show(ui);
+}
+
 pub(crate) fn font_definitions(craft: &'static [designcraft_fonts::CraftFont], lang: &str) -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
     let add = |fonts: &mut FontDefinitions, name: &str, data: &'static [u8]| {
@@ -515,10 +582,20 @@ pub(crate) fn font_definitions(craft: &'static [designcraft_fonts::CraftFont], l
     add(&mut fonts, "ui", include_bytes!("../../../assets/fonts/SourceSans3-Regular.ttf"));
     add(&mut fonts, "ui-semibold", include_bytes!("../../../assets/fonts/SourceSans3-Semibold.ttf"));
     add(&mut fonts, "mono", include_bytes!("../../../assets/fonts/JetBrainsMono-Regular.ttf"));
+    // Missa: Fragment Mono leads the monospace family (JetBrains Mono behind it covers what it lacks), with JetBrains
+    // Mono's line metrics so rows keep their height; Newsreader is the editorial face of Missa's own headings.
+    for (name, data) in [
+        ("brand-mono", include_bytes!("../../../assets/fonts/FragmentMono-Regular.ttf").as_slice()),
+        ("brand-display", include_bytes!("../../../assets/fonts/Newsreader-Display.ttf").as_slice()),
+    ] {
+        fonts.font_data.insert(name.into(), Arc::new(FontData { tweak: baseline_tweak(data, 0), ..FontData::from_static(data) }));
+    }
     let proportional = fonts.families.entry(FontFamily::Proportional).or_default();
     proportional.insert(0, "ui".into());
     proportional.insert(0, "brand".into());
     fonts.families.entry(FontFamily::Monospace).or_default().insert(0, "mono".into());
+    fonts.families.entry(FontFamily::Monospace).or_default().insert(0, "brand-mono".into());
+    fonts.families.insert(FontFamily::Name(DISPLAY.into()), vec!["brand-display".into(), "brand-semibold".into(), "ui-semibold".into(), "ui".into()]);
     fonts.families.insert(FontFamily::Name("semibold".into()), vec!["brand-semibold".into(), "ui-semibold".into(), "ui".into()]);
     let pick = |script: &str| -> Vec<&designcraft_fonts::CraftFont> { craft.iter().filter(|f| f.scripts.contains(&script)).collect() };
     let mut japanese = pick("Jpan");
@@ -569,6 +646,12 @@ pub(crate) fn font_definitions(craft: &'static [designcraft_fonts::CraftFont], l
         let mut seen = std::collections::HashSet::new();
         fonts.families.insert(FontFamily::Name(family.into()), stack.filter(|n| seen.insert(n.clone())).collect());
     }
+    // The bundled mono face supplies shortcut symbols such as ⇥ that the UI face lacks.
+    for stack in fonts.families.values_mut() {
+        if !stack.iter().any(|name| name == "mono") {
+            stack.push("mono".into());
+        }
+    }
     fonts
 }
 
@@ -605,11 +688,19 @@ pub fn apply(ctx: &egui::Context, t: &Tokens) {
     v.selection.stroke = Stroke::new(1.0, if fill_luma < 110.0 { Color32::WHITE } else { t.text_strong });
     v.hyperlink_color = t.accent;
     v.override_text_color = Some(t.text);
-    craft_ui::theme::WidgetPalette { noninteractive: t.panel, inactive: t.button, hovered: t.hover, active: t.tool_active, open: t.hover }.apply_to(
-        &mut v.widgets,
-        r,
-        Stroke::new(1.0, t.text),
-    );
+    // Each widget state's fills, radius and foreground; the borders follow below.
+    for (widget, fill) in [
+        (&mut v.widgets.noninteractive, t.panel),
+        (&mut v.widgets.inactive, t.button),
+        (&mut v.widgets.hovered, t.hover),
+        (&mut v.widgets.active, t.tool_active),
+        (&mut v.widgets.open, t.hover),
+    ] {
+        widget.bg_fill = fill;
+        widget.weak_bg_fill = fill;
+        widget.corner_radius = r;
+        widget.fg_stroke = Stroke::new(1.0, t.text);
+    }
     v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, t.divider);
     v.widgets.inactive.bg_stroke = Stroke::new(1.0, t.field_border);
     v.widgets.hovered.bg_stroke = Stroke::new(1.0, t.field_border);
@@ -636,6 +727,61 @@ impl Tokens {
     }
 }
 
+/// Missa: the framework's theme for the Light and Dark brightnesses, so the framework's dialogs and panels show the same warm
+/// greys (or the writing room's dark paper), Forest accent and rounder corners as the tokens above. Parsed once; `None` (logged) if the file is
+/// refused, and the framework then keeps its default theme.
+pub(crate) fn missa_framework_theme() -> Option<std::sync::Arc<craft_theme::ThemeDef>> {
+    static THEME: std::sync::OnceLock<Option<std::sync::Arc<craft_theme::ThemeDef>>> = std::sync::OnceLock::new();
+    THEME
+        .get_or_init(|| match craft_theme::format::parse(include_bytes!("missa_theme.json")) {
+            Ok(file) => Some(std::sync::Arc::new(file.theme)),
+            Err(e) => {
+                log::warn!("Missa's framework theme was refused: {e:?}");
+                None
+            }
+        })
+        .clone()
+}
+
+#[cfg(test)]
+mod widget_visual_tests {
+    use super::{Brightness, Tokens, apply};
+    use egui::{Color32, CornerRadius, Stroke};
+
+    /// The theme gives each of egui's widget states its token fill, the token radius and the text foreground, then
+    /// its own borders, with the outline-only inactive button and input fill on top.
+    #[test]
+    fn each_widget_state_takes_its_token_fill_radius_and_foreground() {
+        for brightness in [Brightness::Dark, Brightness::Light] {
+            let t = Tokens::for_brightness(brightness);
+            let ctx = egui::Context::default();
+            apply(&ctx, &t);
+            let w = ctx.global_style().visuals.widgets.clone();
+            assert_eq!((w.noninteractive.bg_fill, w.noninteractive.weak_bg_fill), (t.panel, t.panel));
+            assert_eq!((w.hovered.bg_fill, w.hovered.weak_bg_fill), (t.hover, t.hover));
+            assert_eq!((w.active.bg_fill, w.active.weak_bg_fill), (t.tool_active, t.tool_active));
+            assert_eq!((w.open.bg_fill, w.open.weak_bg_fill), (t.hover, t.hover));
+            assert_eq!((w.inactive.bg_fill, w.inactive.weak_bg_fill), (t.input, Color32::TRANSPARENT));
+            for state in [&w.noninteractive, &w.inactive, &w.hovered, &w.active, &w.open] {
+                assert_eq!(state.corner_radius, CornerRadius::same(t.radius));
+                assert_eq!(state.fg_stroke, Stroke::new(1.0, t.text));
+            }
+            assert_eq!(w.noninteractive.bg_stroke, Stroke::new(1.0, t.divider));
+            assert_eq!(w.active.bg_stroke, Stroke::new(1.0, t.field_border));
+        }
+    }
+}
+
+#[cfg(test)]
+mod missa_theme_tests {
+    /// The theme file parses and validates; a refused file would quietly leave the framework on its default look.
+    #[test]
+    fn missas_framework_theme_is_accepted() {
+        let theme = super::missa_framework_theme().expect("missa_theme.json parses");
+        assert!(theme.validate().is_ok());
+    }
+}
+
 #[cfg(test)]
 mod japanese_font_tests {
     fn families() -> [egui::FontFamily; 3] {
@@ -648,6 +794,50 @@ mod japanese_font_tests {
         let mut output = ctx.run_ui(egui::RawInput::default(), |_| {});
         output.textures_delta.clear();
         ctx
+    }
+
+    #[test]
+    fn keyboard_shortcut_symbols_are_available_without_extra_fonts() {
+        let defs = super::font_definitions(&[], "ja");
+        // Missa: Instrument Sans ("brand") leads, with the bundled UI face right behind it.
+        assert_eq!(defs.families[&egui::FontFamily::Proportional][..2], ["brand", "ui"]);
+        assert_eq!(defs.families[&egui::FontFamily::Name("semibold".into())][..2], ["brand-semibold", "ui-semibold"]);
+        let ctx = ctx_with(&[]);
+        ctx.fonts_mut(|fonts| {
+            for family in families() {
+                let font = egui::FontId::new(13.0, family);
+                for ch in "⌃⌥⇧⌘⇥".chars() {
+                    assert!(fonts.has_glyph(&font, ch), "missing {ch} in {font:?}");
+                }
+            }
+        });
+    }
+
+    #[test]
+    fn installed_script_fonts_precede_the_mono_fallback_without_craft_fonts() {
+        let face = |family: &str, script| {
+            super::SystemFont::new(script, family.into(), designcraft_fonts::testing::font_with(family, &['日', '｝']).unwrap(), 0)
+        };
+        let system = [face("DC Ja", "Jpan"), face("DC Hans", "Hans"), face("DC Arabic", "Arab"), face("DC Tamil", "Taml")];
+        for (lang, preferred, other) in [("ja", "system-DC Ja", "system-DC Hans"), ("zh", "system-DC Hans", "system-DC Ja")] {
+            let mut defs = super::font_definitions(&[], lang);
+            super::add_system_fallbacks(&mut defs, &system, lang);
+            for family in [
+                egui::FontFamily::Proportional,
+                egui::FontFamily::Name("semibold".into()),
+                egui::FontFamily::Name("arabic".into()),
+                egui::FontFamily::Name("arabic-semibold".into()),
+            ] {
+                let stack = &defs.families[&family];
+                let at = |name: &str| stack.iter().position(|n| n == name).unwrap();
+                assert!(at(preferred) < at(other), "{lang} {family:?}: {stack:?}");
+                for name in [preferred, other, "system-DC Arabic", "system-DC Tamil"] {
+                    assert!(at(name) < at("mono"), "{lang} {family:?}: {name} follows mono: {stack:?}");
+                }
+            }
+            // Missa: Fragment Mono ("brand-mono") leads, with the bundled mono face right behind it.
+            assert_eq!(defs.families[&egui::FontFamily::Monospace][..2], ["brand-mono", "mono"]);
+        }
     }
 
     /// A newly supplied script must remain usable without any matching installed system font.
@@ -701,7 +891,10 @@ mod japanese_font_tests {
         let mut defs = super::font_definitions(&[], "ja");
         super::add_system_fallbacks(&mut defs, &system, "ja");
         for family in families() {
-            assert_eq!(defs.families[&family].last().map(String::as_str), Some("system-DC UI Japanese"), "{family:?}");
+            let stack = &defs.families[&family];
+            let system_at = stack.iter().position(|n| n == "system-DC UI Japanese").unwrap();
+            let mono_at = stack.iter().position(|n| n == "mono").unwrap();
+            assert!(if family == egui::FontFamily::Monospace { mono_at < system_at } else { system_at < mono_at }, "{family:?}: {stack:?}");
         }
         let ctx = egui::Context::default();
         ctx.set_fonts(defs);
@@ -768,7 +961,9 @@ mod japanese_font_tests {
         for (lang, first) in [("ja", "DC Ja"), ("zh", "DC Hans"), ("zh-hant", "DC Hant"), ("ko", "DC Ko"), ("", "DC Ja")] {
             let mut defs = super::font_definitions(&[], lang);
             // Stand-in for a built-in CJK face (craft-fonts may be absent in this build).
-            defs.families.entry(egui::FontFamily::Proportional).or_default().push("craft-Stand-in".into());
+            let stack = defs.families.entry(egui::FontFamily::Proportional).or_default();
+            let at = stack.iter().position(|name| name == "mono").unwrap_or(stack.len());
+            stack.insert(at, "craft-Stand-in".into());
             super::add_system_fallbacks(&mut defs, &system, lang);
             let stack = &defs.families[&egui::FontFamily::Proportional];
             let at = |n: &str| stack.iter().position(|x| x == n).unwrap();
@@ -808,7 +1003,9 @@ mod japanese_font_tests {
         assert_eq!(picked, [("Jpan", "Noto Sans CJK JP"), ("Taml", "Nirmala UI"), ("Thai", "Noto Sans Thai")]);
 
         let mut defs = super::font_definitions(&[], "ja");
-        defs.families.entry(egui::FontFamily::Proportional).or_default().push("craft-Stand-in".into());
+        let stack = defs.families.entry(egui::FontFamily::Proportional).or_default();
+        let at = stack.iter().position(|name| name == "mono").unwrap_or(stack.len());
+        stack.insert(at, "craft-Stand-in".into());
         super::add_system_fallbacks(&mut defs, &system, "ja");
         let stack = &defs.families[&egui::FontFamily::Proportional];
         let at = |n: &str| stack.iter().position(|x| x == n).unwrap();

@@ -1,0 +1,91 @@
+{
+  "schema": "craft-design-theme",
+  "schema_version": 1,
+  "id": "missa.light",
+  "name": "Missa",
+  "version": 1,
+  "variants": "both",
+  "contrast_intent": "standard",
+  "seeds": {
+    "accent": "#8cbca9",
+    "neutral": "#1e1b1f",
+    "status": {
+      "bad": "#e38b8f",
+      "good": "#9fb27e",
+      "info": "#7fb0c0",
+      "warn": "#d6aa63"
+    }
+  },
+  "shape": {
+    "button_radius": 6.0,
+    "radius_offset": {
+      "control": 1.0,
+      "surface": 2.0,
+      "window": 2.0
+    }
+  },
+  "light": {
+    "accent.border": "#c9d8d2",
+    "accent.soft": "#e8efec",
+    "accent.solid": "#285649",
+    "accent.strong": "#1f4439",
+    "accent.text": "#285649",
+    "line.border": "#e7e7e5",
+    "line.control_edge": "#d4d3d0",
+    "line.divider": "#e7e7e5",
+    "state.hover": "#efefed",
+    "state.pressed": "#e7e7e5",
+    "state.selected": "#e8efec",
+    "state.selected_hover": "#dde7e3",
+    "surface.background": "#f1f1ef",
+    "surface.canvas": "#f1f1ef",
+    "surface.chrome": "#ffffff",
+    "surface.panel": "#fafaf9",
+    "surface.sunken": "#ffffff",
+    "text.faint": "#6d6670",
+    "text.muted": "#5a545e",
+    "text.normal": "#171418",
+    "text.on_accent": "#ffffff",
+    "seeds": {
+      "accent": "#285649",
+      "neutral": "#fafaf9",
+      "status": {
+        "bad": "#9f3f46",
+        "good": "#607047",
+        "info": "#426b7a",
+        "warn": "#a8762a"
+      }
+    },
+    "status.bad.fg": "#9f3f46",
+    "status.good.fg": "#4e5b39",
+    "status.info.fg": "#426b7a",
+    "status.warn.fg": "#78551e"
+  },
+  "dark": {
+    "accent.border": "#35493f",
+    "accent.soft": "#23302c",
+    "accent.solid": "#8cbca9",
+    "accent.strong": "#a6cfbf",
+    "accent.text": "#a6cfbf",
+    "line.border": "#2c272f",
+    "line.control_edge": "#3a333d",
+    "line.divider": "#2c272f",
+    "state.hover": "#2c272f",
+    "state.pressed": "#3a333d",
+    "state.selected": "#23302c",
+    "state.selected_hover": "#2b3a35",
+    "status.bad.fg": "#e38b8f",
+    "status.good.fg": "#9fb27e",
+    "status.info.fg": "#7fb0c0",
+    "status.warn.fg": "#d6aa63",
+    "surface.background": "#161417",
+    "surface.canvas": "#161417",
+    "surface.chrome": "#161417",
+    "surface.panel": "#1e1b1f",
+    "surface.sunken": "#241f26",
+    "text.faint": "#8a818d",
+    "text.muted": "#aaa1ad",
+    "text.normal": "#efeaee",
+    "text.on_accent": "#10241e"
+  }
+}

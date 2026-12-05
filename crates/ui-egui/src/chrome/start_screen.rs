@@ -194,7 +194,7 @@ mod framework {
         let room = (r.height() - 96.0).max(120.0);
         ui.scope_builder(egui::UiBuilder::new().max_rect(r.shrink(48.0)), |ui| {
             Stack::new().id_salt("start_screen").fill_width().scroll(Scroll::vertical()).room_height(room).show(ui, |ui, _| {
-                Text::new(tr("Welcome to Missa")).role(TypeRole::Title).sizing(Sizing::FillWidth).show(ui);
+                crate::theme::display_title(ui, tr("Welcome to Missa"), 34.0);
                 Row::new().id_salt("start_actions").wrap(true).show(ui, |ui, _| {
                     if Button::new(padded(&lang, "  New file  ")).id_salt("start_new").variant(Variant::PRIMARY).show(ui).clicked() {
                         asks.push(Ask::Run("app.newDocumentDialog", json!({})));

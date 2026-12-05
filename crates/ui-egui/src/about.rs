@@ -171,7 +171,7 @@ mod framework {
 
     fn about_page(ui: &mut egui::Ui, lang: &str, open: &mut Option<&'static str>, _urls: &mut Vec<String>) {
         let tr = |s: &str| crate::i18n::tr(lang, s).to_string();
-        Text::new("Missa".to_owned()).role(TypeRole::Title).sizing(Sizing::FillWidth).show(ui);
+        crate::theme::display_title(ui, "Missa".to_owned(), 30.0);
         Text::new(format!("{} {}", tr("Version"), crate::channel::version())).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
         // A nightly build says which commit it was made from.
         if let Some(commit) = crate::channel::commit() {

@@ -141,7 +141,39 @@ impl Tokens {
             caption_close_text: Color32::WHITE,
         };
         match b {
-            Brightness::Dark => dark,
+            // Missa: the writing room's dark palette (warm near-black paper, ink-light text, lighter Forest).
+            Brightness::Dark => Tokens {
+                app_bar: hex(0x161417),
+                panel: hex(0x1e1b1f),
+                panel_darker: hex(0x161417),
+                input: hex(0x241f26),
+                input_border: hex(0x3a333d),
+                divider: hex(0x2c272f),
+                text: hex(0xefeaee),
+                text_strong: hex(0xfaf7f9),
+                text_dim: hex(0xaaa1ad),
+                text_disabled: hex(0x6d6670),
+                icon: hex(0xd9d2d8),
+                hover: hex(0x2c272f),
+                tool_active: hex(0x23302c),
+                accent: hex(0x8cbca9),
+                accent_strong: hex(0xa6cfbf),
+                row_selected: hex(0x23302c),
+                pasteboard: hex(0x161417),
+                ruler: hex(0x1e1b1f),
+                ruler_tick: hex(0x8a818d),
+                tab_inactive: hex(0x161417),
+                button: hex(0x262229),
+                radius: 6,
+                border: hex(0x2c272f),
+                field_border: hex(0x3a333d),
+                well: hex(0x23302c),
+                well_rim: hex(0x35493f),
+                ruler_text: hex(0xaaa1ad),
+                section_divider: hex(0x2c272f),
+                tab_strip: hex(0x1e1b1f),
+                ..dark
+            },
             // Measured from InDesign 2026 (plan/indesign/11-observed-ui.md §1).
             Brightness::MediumDark => Tokens {
                 app_bar: hex(0x535353),
@@ -492,7 +524,10 @@ pub(crate) fn add_system_fallbacks(fonts: &mut FontDefinitions, system: &[System
     for (family, stack) in fonts.families.iter_mut() {
         // The Arabic families keep their own order (see `font_definitions`).
         let arabic = matches!(family, FontFamily::Name(n) if n.starts_with("arabic"));
-        let mono_fallback = |stack: &[String]| stack.iter().position(|n| n == "mono").filter(|&i| i > 0).unwrap_or(stack.len());
+        // `mono` leading the monospace family (behind Missa's Fragment Mono there) is its face, not the fallback.
+        let mono_fallback = |stack: &[String]| {
+            stack.iter().position(|n| n == "mono").filter(|&i| i > 0 && !(i == 1 && stack[0] == "brand-mono")).unwrap_or(stack.len())
+        };
         let at = if arabic { mono_fallback(stack) } else { stack.iter().position(|n| n.starts_with("craft-")).unwrap_or(mono_fallback(stack)) };
         stack.splice(at..at, preferred.iter().cloned());
         let at = mono_fallback(stack);
@@ -512,6 +547,18 @@ pub(crate) fn add_system_fallbacks(fonts: &mut FontDefinitions, system: &[System
 /// Simplified Chinese, in the interface language's order, then Arabic and Georgian. The `arabic` families
 /// put the Arabic face first for right-to-left runs. egui has no system-font discovery, so
 /// without craft-fonts CJK, Arabic and Georgian UI text has no glyphs.
+/// Missa: the family of Missa's own headings (Welcome to Missa, About Missa), Newsreader in front of the interface faces.
+pub(crate) const DISPLAY: &str = "display";
+
+/// Missa: `text` as one of Missa's own headings, in Newsreader at `size` and the strongest text colour.
+pub(crate) fn display_title(ui: &mut egui::Ui, text: String, size: f32) {
+    use craft_ui_widgets::contract::{Props as _, Show as _, Sizing};
+    use craft_ui_widgets::fonts::FontRef;
+    use craft_ui_widgets::primitives::DocRun;
+    let color = craft_ui_widgets::style::DataColor::new(Tokens::get(ui.ctx()).text_strong);
+    craft_ui_widgets::display::Text::spans(&[DocRun::new(text, FontRef::named(DISPLAY), size, color)]).sizing(Sizing::FillWidth).show(ui);
+}
+
 pub(crate) fn font_definitions(craft: &'static [designcraft_fonts::CraftFont], lang: &str) -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
     let add = |fonts: &mut FontDefinitions, name: &str, data: &'static [u8]| {
@@ -535,10 +582,20 @@ pub(crate) fn font_definitions(craft: &'static [designcraft_fonts::CraftFont], l
     add(&mut fonts, "ui", include_bytes!("../../../assets/fonts/SourceSans3-Regular.ttf"));
     add(&mut fonts, "ui-semibold", include_bytes!("../../../assets/fonts/SourceSans3-Semibold.ttf"));
     add(&mut fonts, "mono", include_bytes!("../../../assets/fonts/JetBrainsMono-Regular.ttf"));
+    // Missa: Fragment Mono leads the monospace family (JetBrains Mono behind it covers what it lacks), with JetBrains
+    // Mono's line metrics so rows keep their height; Newsreader is the editorial face of Missa's own headings.
+    for (name, data) in [
+        ("brand-mono", include_bytes!("../../../assets/fonts/FragmentMono-Regular.ttf").as_slice()),
+        ("brand-display", include_bytes!("../../../assets/fonts/Newsreader-Display.ttf").as_slice()),
+    ] {
+        fonts.font_data.insert(name.into(), Arc::new(FontData { tweak: baseline_tweak(data, 0), ..FontData::from_static(data) }));
+    }
     let proportional = fonts.families.entry(FontFamily::Proportional).or_default();
     proportional.insert(0, "ui".into());
     proportional.insert(0, "brand".into());
     fonts.families.entry(FontFamily::Monospace).or_default().insert(0, "mono".into());
+    fonts.families.entry(FontFamily::Monospace).or_default().insert(0, "brand-mono".into());
+    fonts.families.insert(FontFamily::Name(DISPLAY.into()), vec!["brand-display".into(), "brand-semibold".into(), "ui-semibold".into(), "ui".into()]);
     fonts.families.insert(FontFamily::Name("semibold".into()), vec!["brand-semibold".into(), "ui-semibold".into(), "ui".into()]);
     let pick = |script: &str| -> Vec<&designcraft_fonts::CraftFont> { craft.iter().filter(|f| f.scripts.contains(&script)).collect() };
     let mut japanese = pick("Jpan");
@@ -670,8 +727,8 @@ impl Tokens {
     }
 }
 
-/// Missa: the framework's theme for the Light brightness, so the framework's dialogs and panels show the same warm
-/// greys, Forest accent and rounder corners as the Light tokens above. Parsed once; `None` (logged) if the file is
+/// Missa: the framework's theme for the Light and Dark brightnesses, so the framework's dialogs and panels show the same warm
+/// greys (or the writing room's dark paper), Forest accent and rounder corners as the tokens above. Parsed once; `None` (logged) if the file is
 /// refused, and the framework then keeps its default theme.
 pub(crate) fn missa_framework_theme() -> Option<std::sync::Arc<craft_theme::ThemeDef>> {
     static THEME: std::sync::OnceLock<Option<std::sync::Arc<craft_theme::ThemeDef>>> = std::sync::OnceLock::new();
@@ -778,7 +835,8 @@ mod japanese_font_tests {
                     assert!(at(name) < at("mono"), "{lang} {family:?}: {name} follows mono: {stack:?}");
                 }
             }
-            assert_eq!(defs.families[&egui::FontFamily::Monospace][0], "mono");
+            // Missa: Fragment Mono ("brand-mono") leads, with the bundled mono face right behind it.
+            assert_eq!(defs.families[&egui::FontFamily::Monospace][..2], ["brand-mono", "mono"]);
         }
     }
 

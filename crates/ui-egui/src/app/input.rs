@@ -31,8 +31,8 @@ impl DesignApp {
         let contrast = if brightness == crate::theme::Brightness::HighContrast { ContrastChoice::High } else { ContrastChoice::Standard };
         let mut root = RootEnv::new().direction(direction).mode(if dark { ModeChoice::Dark } else { ModeChoice::Light });
         root.contrast = contrast;
-        // Missa: the Light brightness is Missa's look in the framework's surfaces too.
-        if brightness == crate::theme::Brightness::Light
+        // Missa: the Light and Dark brightnesses are Missa's look in the framework's surfaces too.
+        if matches!(brightness, crate::theme::Brightness::Light | crate::theme::Brightness::Dark)
             && let Some(theme) = crate::theme::missa_framework_theme()
         {
             root = root.library_theme(theme);

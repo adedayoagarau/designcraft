@@ -28,6 +28,10 @@ Generated-in-code art is original and has no file to list: the UI icon set (`cra
 | `assets/fonts/OFL-InstrumentSans.txt` | (licence text) | upstream project | — |  |
 | `assets/fonts/InstrumentSans-Regular.ttf` | The Instrument Sans Project Authors | https://github.com/Instrument/instrument-sans | OFL-1.1 (`assets/fonts/OFL-InstrumentSans.txt`) | Missa fork: interface face. Static 400 instance of the Latin variable web font Missa serves, made with fontTools instancer, with vertical metrics set to Source Sans 3's (ascent 1000, descent 326) so rows keep their height; Source Sans 3 covers other scripts |
 | `assets/fonts/InstrumentSans-SemiBold.ttf` | The Instrument Sans Project Authors | https://github.com/Instrument/instrument-sans | OFL-1.1 (`assets/fonts/OFL-InstrumentSans.txt`) | Missa fork: semibold interface face. Static 600 instance, made the same way |
+| `assets/fonts/OFL-Newsreader.txt` | (licence text) | upstream project | — |  |
+| `assets/fonts/OFL-FragmentMono.txt` | (licence text) | upstream project | — |  |
+| `assets/fonts/Newsreader-Display.ttf` | The Newsreader Project Authors | https://github.com/productiontype/Newsreader | OFL-1.1 (`assets/fonts/OFL-Newsreader.txt`) | Missa fork: display face of Missa's own headings. Static instance (wght 500, opsz 36) of the variable web font Missa serves, made with fontTools instancer |
+| `assets/fonts/FragmentMono-Regular.ttf` | The Fragment-Mono Project Authors | https://github.com/weiweihuanghuang/fragment-mono | OFL-1.1 (`assets/fonts/OFL-FragmentMono.txt`) | Missa fork: monospace face. The web font Missa serves, unwrapped from WOFF2 with fontTools, with vertical metrics set to JetBrains Mono's (ascent 1020, descent 300) so rows keep their height |
 | `assets/fonts/OFL-JetBrainsMono.txt` | (licence text) | upstream project | — |  |
 | `assets/fonts/OFL-SourceSans3.txt` | (licence text) | upstream project | — |  |
 | `assets/fonts/OFL-SourceSerif4.txt` | (licence text) | upstream project | — |  |
